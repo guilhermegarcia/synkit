@@ -9,7 +9,8 @@
 
 /// Draw a syntax tree from bracket notation.
 /// Optional arguments include spacing, arrows, annotations, color,
-/// numbering, font controls, and `show-refs`; see the package manual for the
+/// numbering, font controls, `show-refs`, and `inset` (empty space around the
+/// tree, `1.2em`; use `0pt` inside `#eg()`); see the package manual for the
 /// full list.
 ///
 /// ```typ
@@ -25,6 +26,7 @@
 /// Node anchors are suffixed with tree index: `"np1-1"` = first NP in tree 1.
 /// Set `show-refs: true` to print the name of every node: bare names target
 /// leaves and triangle content, `-top` names target node labels.
+/// `inset` sets the empty space around the drawing (default `1.2em`).
 ///
 /// ```typ
 /// #garden(
@@ -62,6 +64,10 @@
 /// sub-examples referenceable.
 /// Apply `#show: eg-rules` to enable reference formatting.
 /// Optional arguments include `caption`, `title`, and `labels`.
+/// Spacing: `indent`, `num-width`, `num-gap`, `label-width`, `row-gap`.
+/// Grammaticality judgments: `judgments`, a string for a single example or an
+/// array with one entry per sub-example, e.g. `("", "*", "??")`;
+/// `judgment-width` reserves a fixed width so text aligns across examples.
 ///
 /// ```typ
 /// #eg(labels: (<s-plain>, <s-move>))[
@@ -87,6 +93,10 @@
 /// Apply `#show: eg-rules` to enable reference formatting.
 /// Optional arguments include `per`, `labels`, `caption`, `spacing`,
 /// `title`, and `escape`.
+/// Spacing: `indent`, `num-width`, `num-gap`, `label-width`, `word-gap`,
+/// `row-gap`. Grammaticality judgments: `judgments`, a string for a single
+/// gloss or an array with one entry per sub-gloss, e.g. `("", "*")`;
+/// `judgment-width` reserves a fixed width so words align across glosses.
 ///
 /// ```typ
 /// #gloss()[

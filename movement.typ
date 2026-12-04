@@ -331,9 +331,8 @@
 ///   `line-width`. Anchors are auto-numbered by occurrence (case-insensitive):
 ///   "Who" → `who1`, `<who>` → `who2`.
 /// - protect (bool): When `true`, reserves vertical space for arrows below the
-///   text. Use this for standalone output such as gallery PNG exports. The
-///   default `false` keeps baseline alignment cleaner inside table cells and
-///   numbered examples. (default: `false`)
+///   text so following content doesn't overlap them. Set `false` to let the
+///   arrows take up no space. (default: `true`)
 ///
 /// Example:
 /// ```
@@ -349,7 +348,7 @@
   scale: 1.0,
   content-size: 1,
   line-width: 1.0,
-  protect: false,
+  protect: true,
 ) = {
   let scale-factor = scale
 
@@ -558,31 +557,22 @@
         }
       })
 
-    // When protect is true, extend the box downward to cover arrows
-    // so subsequent content doesn't overlap.  When false (default),
-    // keep the box text-height only — correct for table cells with
-    // align: bottom.
+    // The text-height box keeps the sentence on the surrounding baseline;
+    // arrows overflow below it.
+    box(width: box-w, clip: false, {
+      hide(text(size: fsz, "Hgy["))
+      place(top + left, canvas-body)
+    })
+    // When protect is true, an empty zero-width box hangs below the baseline
+    // to reserve the arrows' depth, so following content doesn't overlap.
+    // (An empty box keeps its bottom as baseline in every Typst version; a box
+    // with text uses its first line instead, which pushed the whole sentence
+    // down a line in Typst 0.15.)
     if protect and arrows.len() > 0 {
       let base-drop = 0.35
       let depth = base-drop + 0.5 + (arrows.len() - 1) * 0.35
-      let arrow-depth = (depth + 0.15) * unit
-      let ref-content = text(size: fsz, "Hgy[")
-      let ref-height = measure(ref-content).height
-      box(
-        width: box-w,
-        height: ref-height + arrow-depth,
-        baseline: arrow-depth,
-        clip: false,
-        {
-          hide(ref-content)
-          place(top + left, canvas-body)
-        },
-      )
-    } else {
-      box(width: box-w, clip: false, {
-        hide(text(size: fsz, "Hgy["))
-        place(top + left, canvas-body)
-      })
+      let arrow-depth = (depth - 0.1) * unit
+      box(width: 0pt, height: arrow-depth, baseline: arrow-depth)
     }
   }
 }

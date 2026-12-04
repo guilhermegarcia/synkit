@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # tytanic 0.4.1 targets Typst 0.15.1
+      - name: Install tytanic
+        uses: taiki-e/cache-cargo-install-action@v3
+        with:
+          tool: tytanic@0.4.1
+
+      - name: Run test suite
+        run: tt run --no-fail-fast
+
+      - name: Archive artifacts
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: artifacts
+          path: |
+            tests/**/diff/*.png
+            tests/**/out/*.png
+            tests/**/ref/*.png
+          retention-days: 5

@@ -1133,6 +1133,8 @@
 ///   (default: `auto`, which uses `0.45em`)
 /// - show-refs (bool): Show generated node references near labels for debugging.
 ///   Triangle nodes also show their `-down` content reference. (default: `false`)
+/// - inset (length): Empty space around the tree. Use `0pt` inside `#eg()`, so the
+///   sub-example letter lines up with the root label. (default: `1.2em`)
 ///
 /// Returns: CeTZ drawing of the syntax tree
 ///
@@ -1170,6 +1172,7 @@
   numbers: (),
   numbers-size: 0.85,
   show-refs: false,
+  inset: 1.2em,
 ) = {
   let scale-factor = scale
   let is-horiz = direction == "right" or direction == "left"
@@ -1697,7 +1700,7 @@
     // Colors
     let _norm = luma(15%)
 
-    box(inset: 1.2em, baseline: 40%, {
+    box(inset: inset, baseline: 40%, {
       cetz.canvas(length: scale-factor * 1cm, {
         import cetz.draw: *
 
@@ -2319,6 +2322,7 @@
   line-width: 1.0,
   font: none,
   show-refs: false,
+  inset: 1.2em,
 ) = {
   let specs = trees.pos()
   let scale-factor = scale
@@ -2583,7 +2587,7 @@
     // ── Render ────────────────────────────────────────────────────────────
     let sw = 0.05em * scale-factor * line-width
 
-    box(inset: 1.2em, baseline: 40%, {
+    box(inset: inset, baseline: 40%, {
       cetz.canvas(length: scale-factor * 1cm, {
         import cetz.draw: *
 

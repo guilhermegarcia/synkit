@@ -16,3 +16,11 @@ references.bib
 
 # Generated badges
 zenodo-badge.svg
+
+# tytanic test output (refs are tracked)
+tests/**/out/
+tests/**/diff/
+
+# Branch-local dev files
+TESTING.typ
+TESTING.pdf

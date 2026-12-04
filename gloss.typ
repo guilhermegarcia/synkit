@@ -10,6 +10,24 @@
 // - caption (string): Caption for outline (hidden in document; optional)
 // - spacing (length): Vertical spacing between gloss lines (default: 0.75em)
 // - title (content or none): Title line shown above the gloss (not space-parsed)
+// - escape (array): Indices of alignment lines that span all columns untokenized
+// - indent (length): Space before the example number (default: 0em)
+// - num-width (length): Width of the number column (default: 2em)
+// - num-gap (auto | length): Space after the number column
+//     (default: auto = 1.25em with sub-glosses, 0.75em otherwise)
+// - label-width (length): Width of the sub-gloss letter column, i.e. from the
+//     start of the letter to the first word (default: 2.25em)
+// - word-gap (length): Horizontal space between aligned words (default: 0.75em)
+// - row-gap (auto | length): Vertical space between sub-glosses
+//     (default: auto = 2 × spacing)
+// - judgments (str | content | array): Grammaticality judgments, placed in a
+//     right-aligned column before the first line, so the words below stay
+//     aligned. An array gives one judgment per sub-gloss ("" or none for no
+//     mark); a single str/content marks a single gloss.
+// - judgment-width (auto | length): Width reserved for judgments. auto: as wide
+//     as the widest mark, and no column without marks. A length (e.g. 1em)
+//     reserves that width in every gloss, judged or not, so words line up
+//     across examples; a wider mark still widens its own gloss.
 //
 // Returns: Numbered glossed example that can be labeled and referenced
 //
@@ -37,7 +55,7 @@
 //     - 'She likes apples'
 //   ] <eg-multi>
 
-#import "eg.typ": example-counter, letters, subex-counter
+#import "eg.typ": _check-nonneg, _judgment-cell, example-counter, letters, subex-counter
 
 // Extract list items from body (may be nested in a sequence)
 #let _extract-items(body) = {
@@ -100,10 +118,26 @@
   line-strings.map(line => line.split(regex("\\s+")).filter(s => s != ""))
 }
 
-// Build a full gloss grid: optional prefix columns + aligned tokens + free translation row
-// prefix-cols: number of extra columns before the token columns (for number/letter)
-// prefix-cells: flat array of cells to prepend to each row (length = prefix-cols per row)
-#let _build-full-gloss(items, spacing, title: none, prefix-cols: 0, prefix-cells: (), escape: ()) = {
+// Build a full gloss grid: prefix columns (number/letter) + optional judgment
+// column + aligned tokens + free translation row.
+// prefix-widths / prefix-gaps: width of each prefix column and the gap after it
+// prefix-cells: flat array of cells to prepend to each row (prefix-widths.len() per row)
+// judged: whether the judgment column exists (kept for every group of a gloss so
+//   sub-glosses stay aligned); judgment: the mark for this group's first line
+#let _build-full-gloss(
+  items,
+  spacing,
+  title: none,
+  prefix-widths: (),
+  prefix-gaps: (),
+  prefix-cells: (),
+  escape: (),
+  word-gap: 0.75em,
+  judged: false,
+  judgment: none,
+  judgment-width: auto,
+) = {
+  let prefix-cols = prefix-widths.len()
   let n = items.len()
   let align-items = items.slice(0, n - 1)
   let free-trans = items.last().body
@@ -117,38 +151,38 @@
   } else {
     1
   }
-  let total-cols = prefix-cols + max-token-cols
 
   let cells = ()
 
-  // Title row (spans all columns; steals first alignment row's prefix cells)
+  // Title row (spans judgment + token columns; steals first alignment row's prefix cells)
   if title != none {
-    if prefix-cols > 0 {
-      for p in range(prefix-cols) {
-        if p < prefix-cells.len() {
-          cells.push(prefix-cells.at(p))
-        } else {
-          cells.push([])
-        }
+    for p in range(prefix-cols) {
+      if p < prefix-cells.len() {
+        cells.push(prefix-cells.at(p))
+      } else {
+        cells.push([])
       }
     }
-    cells.push(grid.cell(colspan: max-token-cols, title))
+    let span = max-token-cols + if judged { 1 } else { 0 }
+    cells.push(grid.cell(colspan: span, align: left + bottom, title))
   }
 
   // Alignment rows
   for (row-idx, row) in tokenized.enumerate() {
     // Prefix cells for this row (skip first row's prefix if title already used them)
-    if prefix-cols > 0 {
-      let base = row-idx * prefix-cols
-      for p in range(prefix-cols) {
-        if title != none and row-idx == 0 {
-          cells.push([])
-        } else if base + p < prefix-cells.len() {
-          cells.push(prefix-cells.at(base + p))
-        } else {
-          cells.push([])
-        }
+    let base = row-idx * prefix-cols
+    for p in range(prefix-cols) {
+      if title != none and row-idx == 0 {
+        cells.push([])
+      } else if base + p < prefix-cells.len() {
+        cells.push(prefix-cells.at(base + p))
+      } else {
+        cells.push([])
       }
+    }
+    // Judgment cell: the mark on the first line only
+    if judged {
+      cells.push(if row-idx == 0 and judgment != none { judgment } else { [] })
     }
     // Token cells (escaped lines span all token columns without tokenization)
     if row-idx in escape {
@@ -165,20 +199,38 @@
   }
 
   // Free translation row (spans all token columns)
-  if prefix-cols > 0 {
-    for _ in range(prefix-cols) { cells.push([]) }
-  }
+  for _ in range(prefix-cols) { cells.push([]) }
+  if judged { cells.push([]) }
   cells.push(grid.cell(colspan: max-token-cols, free-trans))
 
   let col-spec = ()
-  for _ in range(prefix-cols) { col-spec.push(2em) }
-  for _ in range(max-token-cols) { col-spec.push(auto) }
+  let gutters = ()
+  let aligns = ()
+  for (p, w) in prefix-widths.enumerate() {
+    col-spec.push(w)
+    gutters.push(prefix-gaps.at(p))
+    aligns.push(left + bottom)
+  }
+  if judged {
+    col-spec.push(judgment-width)
+    gutters.push(0.1em)
+    aligns.push(right + bottom)
+  }
+  // The last word column takes the rest of the line (1fr), so spanning cells
+  // (title, escaped lines, free translation) never wrap just because the
+  // words are narrower than they are. Words keep their natural widths.
+  for c in range(max-token-cols) {
+    col-spec.push(if c == max-token-cols - 1 { 1fr } else { auto })
+    gutters.push(word-gap)
+    aligns.push(left + bottom)
+  }
+  let _ = gutters.pop() // no gap after the last column
 
   grid(
     columns: col-spec,
-    column-gutter: 0.75em,
+    column-gutter: gutters,
     row-gutter: spacing,
-    align: left + bottom,
+    align: aligns,
     ..cells,
   )
 }
@@ -191,11 +243,48 @@
   spacing: 0.75em,
   title: none,
   escape: (),
+  indent: 0em,
+  num-width: 2em,
+  num-gap: auto,
+  label-width: 2.25em,
+  word-gap: 0.75em,
+  row-gap: auto,
+  judgments: none,
+  judgment-width: auto,
   body,
 ) = {
-  let items = _extract-items(body)
+  _check-nonneg("gloss", (
+    spacing: spacing,
+    indent: indent,
+    num-width: num-width,
+    num-gap: num-gap,
+    label-width: label-width,
+    word-gap: word-gap,
+    row-gap: row-gap,
+    judgment-width: judgment-width,
+  ))
 
-  let content = if per != none and items.len() > per {
+  let items = _extract-items(body)
+  let sub-mode = per != none and items.len() > per
+
+  if sub-mode and judgments != none and type(judgments) != array {
+    panic("gloss(): with sub-glosses, `judgments` must be an array with one entry per sub-gloss, e.g. (\"\", \"*\").")
+  }
+  // One judgment per group (a single gloss is one group)
+  let group-judgments = if judgments == none {
+    ()
+  } else if type(judgments) == array {
+    judgments.map(_judgment-cell)
+  } else {
+    (_judgment-cell(judgments),)
+  }
+  // The judgment column exists when a mark is given or its width is fixed
+  let judged = group-judgments.any(j => j != none) or judgment-width != auto
+  let judgment-at(gi) = if gi < group-judgments.len() { group-judgments.at(gi) } else { none }
+
+  // Sub-glosses are separate grids: give their judgment columns one shared
+  // width (the widest mark) so the words line up across sub-glosses.
+  let build(jcol) = if sub-mode {
     // Sub-glosses mode: chunk items into groups of `per`
     let groups = ()
     let i = 0
@@ -227,12 +316,13 @@
           }
           // Letter cell
           let letter-fig = figure(
-            box(baseline: 0pt, context {
+            // align(left): a figure centres its body, which centred the letter in its column
+            align(left, box(baseline: 0pt, context {
               set par(first-line-indent: 0em)
               subex-counter.step()
               let n = subex-counter.get().first()
               [#letters.at(n).]
-            }),
+            })),
             kind: "linguistic-subexample",
             supplement: none,
             numbering: none,
@@ -254,13 +344,18 @@
         group,
         spacing,
         title: group-title,
-        prefix-cols: 2,
+        prefix-widths: (num-width, label-width),
+        prefix-gaps: (if num-gap == auto { 1.25em } else { num-gap }, 0em),
         prefix-cells: prefix,
         escape: escape,
+        word-gap: word-gap,
+        judged: judged,
+        judgment: judgment-at(gi),
+        judgment-width: jcol,
       ))
     }
 
-    stack(dir: ttb, spacing: spacing * 2, ..sub-blocks)
+    stack(dir: ttb, spacing: if row-gap == auto { spacing * 2 } else { row-gap }, ..sub-blocks)
   } else {
     // Single gloss mode: number in prefix column
     let n-align-lines = items.len() - 1
@@ -281,12 +376,29 @@
       items,
       spacing,
       title: title,
-      prefix-cols: 1,
+      prefix-widths: (num-width,),
+      prefix-gaps: (if num-gap == auto { 0.75em } else { num-gap },),
       prefix-cells: prefix,
       escape: escape,
+      word-gap: word-gap,
+      judged: judged,
+      judgment: judgment-at(0),
+      judgment-width: jcol,
     )
   }
 
+  // Judgment column width: the widest mark, and at least `judgment-width`
+  let content = if judged {
+    context {
+      let widths = group-judgments.filter(j => j != none).map(j => measure(j).width)
+      if judgment-width != auto { widths.push(judgment-width.to-absolute()) }
+      build(calc.max(..widths))
+    }
+  } else {
+    build(auto)
+  }
+
+  let content = if indent != 0em { pad(left: indent, content) } else { content }
   figure(
     align(left, content),
     caption: if caption != none { caption } else { none },

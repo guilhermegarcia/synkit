@@ -19,7 +19,7 @@
 ## Installation
 
 ```typst
-#import "@preview/synkit:0.2.1": *
+#import "@preview/synkit:0.3.0": *
 ```
 
 If you are working from a local clone instead, import `lib.typ` directly:
@@ -201,7 +201,7 @@ Anything that appears in the string is a label, emoji included, so styling targe
 
 ### Inline movement in numbered examples
 
-`#move()` renders movement inside running text, so it composes with `#eg()` numbering.
+`#move()` renders movement inside running text, so it composes with `#eg()` numbering. `#eg()` also takes optional spacing arguments (`indent`, `num-width`, `num-gap`, `label-width`, `row-gap`) and grammaticality `judgments`, e.g. `judgments: ("", "*")`.
 
 <div align="center">
   <img src="gallery/tree_5.png" width="70%" alt="Numbered example with inline movement notation">
@@ -221,7 +221,7 @@ Anything that appears in the string is a label, emoji included, so styling targe
 
 ### Interlinear glosses
 
-`#gloss()` aligns the lines of a gloss automatically; small caps in grammatical labels come from `{...}`.
+`#gloss()` aligns the lines of a gloss automatically; small caps in grammatical labels come from `{...}`. Like `#eg()`, it takes optional spacing arguments (plus `word-gap` between aligned words) and `judgments`.
 
 <div align="center">
   <img src="gallery/tree_6.png" width="45%" alt="Numbered examples and interlinear glosses">
