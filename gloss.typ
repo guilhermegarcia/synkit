@@ -219,20 +219,27 @@
   // The last word column takes the rest of the line (1fr), so spanning cells
   // (title, escaped lines, free translation) never wrap just because the
   // words are narrower than they are. Words keep their natural widths.
+  // In an auto-width container (e.g. `page(width: auto)`) there is no "rest of
+  // the line": 1fr would collapse to zero, so the column stays auto there.
+  let last = col-spec.len() + max-token-cols - 1
   for c in range(max-token-cols) {
-    col-spec.push(if c == max-token-cols - 1 { 1fr } else { auto })
+    col-spec.push(auto)
     gutters.push(word-gap)
     aligns.push(left + bottom)
   }
   let _ = gutters.pop() // no gap after the last column
 
-  grid(
-    columns: col-spec,
-    column-gutter: gutters,
-    row-gutter: spacing,
-    align: aligns,
-    ..cells,
-  )
+  layout(size => {
+    let cols = col-spec
+    if size.width != float.inf * 1pt { cols.at(last) = 1fr }
+    grid(
+      columns: cols,
+      column-gutter: gutters,
+      row-gutter: spacing,
+      align: aligns,
+      ..cells,
+    )
+  })
 }
 
 // Main gloss function

@@ -1,5 +1,5 @@
 // synkit — A toolkit to draw syntax trees
-// Version 0.2.1
+// Version 0.3.0
 
 #import "syntax.typ": garden, tree
 #import "movement.typ": blank, move

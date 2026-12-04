@@ -1,6 +1,6 @@
 #import "synkit/lib.typ": *
 #show: eg-rules
-#set page(height: 3cm, width: 10cm, margin: (bottom: 1em, top: 1em, x: 1em))
+#set page(height: auto, width: 10cm, margin: (bottom: 1em, top: 1em, x: 1em))
 
 In-line movement coupled with a numbered example.
 
