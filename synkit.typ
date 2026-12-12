@@ -702,8 +702,8 @@ A parameter is dedicated to additional content between a given node and its bran
           #tree(
             "[DP [D every] [NP [NP [NP woman] [NP [and] [NP man] ] ] [CP who came in together] ] ]",
             annotation: (
-              ("DP1", [$lambda Q forall x [x "is a woman+man" and x "came in together"] arrow Q(x)$]),
-              ("NP1", [$lambda x x "is a woman+man" and x "came in together"$]),
+              ("DP1", [$lambda Q forall x [x "is woman+man" and x "came in together"] arrow Q(x)$]),
+              ("NP1", [$lambda x x "is woman+man" and x "came in together"$]),
               ("NP2", [$lambda x x "is woman+man"$]),
               ("CP1", [$lambda x x "came in together"$]),
             ),
@@ -721,8 +721,8 @@ A parameter is dedicated to additional content between a given node and its bran
         #tree(
           "[DP [D every] [NP [NP [NP woman] [NP [and] [NP man] ] ] [CP who came in together] ] ]",
           annotation: (
-            ("DP1", [$lambda Q forall x [x "is a woman+man" and x "came in together"] arrow Q(x)$]),
-            ("NP1", [$lambda x x "is a woman+man" and x "came in together"$]),
+            ("DP1", [$lambda Q forall x [x "is woman+man" and x "came in together"] arrow Q(x)$]),
+            ("NP1", [$lambda x x "is woman+man" and x "came in together"$]),
             ("NP2", [$lambda x x "is woman+man"$]),
             ("CP1", [$lambda x x "came in together"$]),
           ),
@@ -732,7 +732,7 @@ A parameter is dedicated to additional content between a given node and its bran
   )
 ]
 
-A final example includes longer annotation, from #cite(<fox2016qr>, form: "prose", supplement: "p. 13"). Here, annotation involves multiple lines, so line breaks are manually added with `\`. You will notice that the code for the tree itself is relatively concise, but each annotation has its own entry, so @code-tree-sem2 becomes longer. As you can see, any symbol can be directly added to a tree (e.g., ‡) --- the symbol is then inherited by default by the label created for a given node, as can be seen in the annotation under DP‡ in @code-tree-sem2.
+A final example includes longer annotation, from #cite(<fox2016qr>, form: "prose", supplement: "p. 10"). Here, annotation involves multiple lines, so line breaks are manually added with `\`. You will notice that the code for the tree itself is relatively concise, but each annotation has its own entry, so @code-tree-sem2 becomes longer. As you can see, any symbol can be directly added to a tree (e.g., ‡) --- the symbol is then inherited by default by the label created for a given node, as can be seen in the annotation under DP‡ in @code-tree-sem2.
 
 #align(center)[
   #grid(
@@ -754,7 +754,7 @@ A final example includes longer annotation, from #cite(<fox2016qr>, form: "prose
             annotation: (
               (
                 "IP1",
-                [$forall$_y_ [_y_ is a woman+man $and$ _y_ came in together] $arrow$ \
+                [$forall$_y_ [_y_ is woman+man $and$ _y_ came in together] $arrow$ \
                   [the woman part of _y_ is smiling and the man part of _y_ is frowning]],
               ),
               (
@@ -804,7 +804,7 @@ A final example includes longer annotation, from #cite(<fox2016qr>, form: "prose
           annotation: (
             (
               "IP1",
-              [$forall$_y_ [_y_ is a woman+man $and$ _y_ came in together] $arrow$ \
+              [$forall$_y_ [_y_ is woman+man $and$ _y_ came in together] $arrow$ \
                 [the woman part of _y_ is smiling and the man part of _y_ is frowning]],
             ),
             (

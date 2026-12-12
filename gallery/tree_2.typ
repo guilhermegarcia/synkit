@@ -1,14 +1,14 @@
 #import "synkit/lib.typ": *
 #set page(height: auto, width: auto, margin: (bottom: 1em, top: 1em, x: 1em))
 
-Tree from Fox & Johnson (2016, p. 7).
+Tree from Fox & Johnson (2016, p. 10).
 
 #tree(
   "[IP [IP [IP [IP [DP† [D the_2] [\\muP every woman] ] [IP [I] [VP is smiling] ] ] [IP [and] [IP [DP‡ [D the_2] [\\muP every man] ] [IP [I] [VP is frowning] ] ] ] ] [\\lambda2] ] [QP [Q \\forall ] [\\muP\\* [\\muP] [CP who came in together] ] ] ]",
   annotation: (
     (
       "IP1",
-      [$forall$_y_ [_y_ is a woman+man $and$ _y_ came in together] $arrow$ \
+      [$forall$_y_ [_y_ is woman+man $and$ _y_ came in together] $arrow$ \
         [the woman part of _y_ is smiling and the man part of _y_ is frowning]],
     ),
     (

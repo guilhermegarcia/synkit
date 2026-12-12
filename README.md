@@ -65,7 +65,7 @@ Nodes become targetable labels automatically, so arrows are declared separately 
 
 #### Finding label names
 
-You never create labels yourself, so the question is how to discover them. While they are meant to be intuitive because they simply foloow the name of a given node (plus a number), things can get less clear as your trees become more convoluted and your nodes contain specific symbols. In those scenarios, you can add `show-refs: true` to any tree and every reference name is printed next to its node:
+You never create labels yourself, so the question is how to discover them. While they are meant to be intuitive because they simply follow the name of a given node (plus a number), things can get less clear as your trees become more convoluted and your nodes contain specific symbols. In those scenarios, you can add `show-refs: true` to any tree and every reference name is printed next to its node:
 
 ```typst
 #tree(
@@ -95,13 +95,13 @@ Annotations attach to node labels; `dominance` draws multidominance links with o
 </div>
 
 ```typst
-// Tree from Fox & Johnson (2016, p. 7).
+// Tree from Fox & Johnson (2016, p. 10).
 #tree(
   "[IP [IP [IP [IP [DP† [D the_2] [\\muP every woman] ] [IP [I] [VP is smiling] ] ] [IP [and] [IP [DP‡ [D the_2] [\\muP every man] ] [IP [I] [VP is frowning] ] ] ] ] [\\lambda2] ] [QP [Q \\forall ] [\\muP\\* [\\muP] [CP who came in together] ] ] ]",
   annotation: (
     (
       "IP1",
-      [$forall$_y_ [_y_ is a woman+man $and$ _y_ came in together] $arrow$ \
+      [$forall$_y_ [_y_ is woman+man $and$ _y_ came in together] $arrow$ \
         [the woman part of _y_ is smiling and the man part of _y_ is frowning]],
     ),
     (
