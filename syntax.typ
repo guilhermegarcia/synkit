@@ -107,6 +107,65 @@
   s
 }
 
+// ── Bracket check ────────────────────────────────────────────────────────────
+// Unbalanced brackets used to fail deep in the parser ("array index out of
+// bounds") or, with an extra "]", to pass silently. Report them up front.
+#let _check-brackets(fn, input, tokens) = {
+  if tokens.len() == 0 {
+    panic(fn + "(): the tree is empty. Write it in brackets, e.g. \"[S [NP] [VP]]\".")
+  }
+  let depth = 0
+  for (i, t) in tokens.enumerate() {
+    if t == "[" { depth += 1 } else if t == "]" { depth -= 1 }
+    if depth < 0 {
+      panic(fn + "(): \"" + input + "\" has a \"]\" with no matching \"[\". Remove the extra \"]\".")
+    }
+    if depth == 0 and i < tokens.len() - 1 {
+      panic(
+        fn + "(): \"" + input + "\" has text after the root closes: \""
+          + tokens.slice(i + 1).join(" ") + "\". Put the whole tree inside one pair of brackets.",
+      )
+    }
+  }
+  if depth > 0 {
+    let s = if depth == 1 { "" } else { "s" }
+    panic(fn + "(): \"" + input + "\" is missing " + str(depth) + " closing \"]\"" + s + ".")
+  }
+}
+
+// ── Reference check ──────────────────────────────────────────────────────────
+// A name passed to arrows, color, highlight, etc. must refer to a node in the
+// tree. `known` holds every plain reference (dictionary keys or an array).
+// Accepted suffixes on top of a plain reference: "-down", "-top", "up", and an
+// arrow degree such as "-45".
+#let _ref-ok(name, known) = {
+  if type(name) != str { return true }
+  let cands = (name,)
+  let m = name.match(regex("^(.+)-\d{1,3}$"))
+  if m != none { cands.push(m.captures.at(0)) }
+  for c in cands {
+    if c in known { return true }
+    for sfx in ("-top", "-down", "up") {
+      if c.ends-with(sfx) and c.slice(0, c.len() - sfx.len()) in known { return true }
+    }
+  }
+  false
+}
+
+// Panics on the first name in `names` that is not a reference of the tree.
+// `listed` is what the message shows as the valid references.
+#let _check-refs(fn, arg, names, known, listed) = {
+  for name in names {
+    if not _ref-ok(name, known) {
+      panic(
+        fn + "(): " + arg + " refers to \"" + str(name) + "\", which is not in the tree. "
+          + "References are case-sensitive; add show-refs: true to see them on the tree. "
+          + "References: " + listed.join(", "),
+      )
+    }
+  }
+}
+
 // ── Anchor key ───────────────────────────────────────────────────────────────
 // Canonical anchor stem used everywhere labels become automatic anchor names.
 #let _anchor-key(label) = {
@@ -202,6 +261,13 @@
 
 
 // ── Collect all leaf labels under a node ─────────────────────────────────────
+// ── Collect every anchor in a parsed tree, in document order ────────────────
+#let _all-anchors(node) = {
+  let result = (node.anchor,)
+  for child in node.children { result += _all-anchors(child) }
+  result
+}
+
 #let _collect-leaves(node) = {
   if node.is-leaf or node.children.len() == 0 { return (node.label,) }
   let result = ()
@@ -1068,8 +1134,8 @@
 /// Draw a syntax tree from bracket notation
 ///
 /// Parses a bracket-notation string and renders a phrase structure tree.
-/// Each node receives an automatic anchor name (lowercased label + counter,
-/// e.g. `"cp1"`, `"tp2"`) that can be used for cross-node arrows.
+/// Each node receives an automatic anchor name (label + counter, case-sensitive,
+/// e.g. `"CP1"`, `"TP2"`) that can be used for cross-node arrows.
 ///
 /// Arguments:
 /// - input (string): Bracket notation, e.g. `"[CP [C' [C did] [TP ...]]]"`
@@ -1083,48 +1149,48 @@
 ///   (default: `1.0`). A value of `1.2` increases branch length by 20%.
 /// - spread (number): Horizontal width per leaf in canvas units (default: `1.0`)
 /// - triangle (array): Anchor names whose branch should render as a triangle
-///   for elided structure, e.g. `("dp1",)` (default: `()`)
+///   for elided structure, e.g. `("DP1",)` (default: `()`)
 /// - curved (bool): Draw arrows as Bézier curves (default: `false`)
 /// - direction (string): Growth direction of the tree: `"down"` (default),
 ///   `"up"`, `"right"`, or `"left"`.
 /// - highlight (array): Anchor names to draw a box around (like `\fbox` in LaTeX).
-///   Bare names default to the node label; use `"dp1down"` to box the leaf content
+///   Bare names default to the node label; use `"DP1-down"` to box the leaf content
 ///   instead. (default: `()`)
 /// - bottom (bool): Align all terminal words at the bottom of the tree. When `true`,
 ///   leaves are pushed to the lowest level regardless of depth. (default: `false`)
 /// - dash-branches (array): Array of `(parent, child)` anchor pairs whose branch
-///   line should be dashed instead of solid, e.g. `dash-branches: (("np1", "det1"),)`.
+///   line should be dashed instead of solid, e.g. `dash-branches: (("NP1", "Det1"),)`.
 ///   (default: `()`)
 /// - delinks (array): Anchor names matching arrow `from` fields. The delink mark
 ///   (two perpendicular bars) is drawn on the matching arrow's shaft, e.g.
-///   `delinks: ("dp3",)`. Only interpreted when a matching arrow exists. (default: `()`)
+///   `delinks: ("DP3",)`. Only interpreted when a matching arrow exists. (default: `()`)
 /// - index (array): Coreference subscripts. Array of single-key dicts mapping anchor
-///   names to index strings, e.g. `(("cp1": "i"), ("np2": "j"))`. Rendered as
+///   names to index strings, e.g. `(("CP1": "i"), ("NP2": "j"))`. Rendered as
 ///   subscripts after the node label. (default: `()`)
 /// - drop-local (array): Per-level or per-node branch length multipliers.
 ///   Each entry is a tuple where the first element is a level number (int) or
 ///   anchor name (string):
 ///   - `(1, 1.5)` — all level-1 branches are 50% longer
-///   - `("ip2", 0.5)` — only the branch arriving at `ip2` is 50% shorter
+///   - `("IP2", 0.5)` — only the branch arriving at `IP2` is 50% shorter
 ///   Node-specific entries override level entries. (default: `()`)
 /// - spread-local (array): Per-level or per-node horizontal spacing multipliers
 ///   between sister nodes. Same format as `drop-local`:
 ///   - `(1, 1.5)` — level-1 sisters are 50% wider apart
-///   - `("ip2", 0.5)` — the gap after `ip2` is 50% narrower
+///   - `("IP2", 0.5)` — the gap after `IP2` is 50% narrower
 ///   (default: `()`)
 /// - dominance (array): Long-distance dominance lines (no arrowheads). Each entry
 ///   is a tuple `("from-anchor", "to-anchor")` or a dict with optional `ctrl`:
-///   `(from: "np4", to: "np1", ctrl: (-1.0, -0.5))`. Lines depart south and
+///   `(from: "NP4", to: "NP1", ctrl: (-1.0, -0.5))`. Lines depart south and
 ///   arrive north, matching branch connection points. (default: `()`)
 /// - color (array): Colorize nodes, leaf content, or branches. Each entry is a tuple:
-///   - `("np1", red)` — color the node label text of `np1`
-///   - `("np1down", blue)` — color the leaf/content text under `np1`
-///   - `("vp1", "v1", yellow)` — color the branch from `vp1` to `v1`
+///   - `("NP1", red)` — color the node label text of `NP1`
+///   - `("NP1-down", blue)` — color the leaf/content text under `NP1`
+///   - `("VP1", "V1", yellow)` — color the branch from `VP1` to `V1`
 ///   (default: `()`)
 /// - annotation (array): Semantic annotations displayed between a node label and
 ///   its branches. Each entry is `("anchor", content)` where content is Typst
 ///   content (use `$...$` for math/logic). Example:
-///   `annotation: (("dp1", $lambda Q forall x$),)` (default: `()`)
+///   `annotation: (("DP1", $lambda Q forall x$),)` (default: `()`)
 /// - annotation-size (float): Size multiplier for annotation text relative to base
 ///   font size. The vertical gap between node and branches adjusts automatically.
 ///   (default: `0.70`)
@@ -1257,7 +1323,41 @@
 
   // Parse
   let tokens = _tokenize(input)
+  _check-brackets("tree", input, tokens)
   let (tree, _, _) = _parse(tokens, 0, (:))
+
+  // Every name the user passed must be a reference of this tree. A typo used
+  // to draw nothing, with no error. Checked here, outside `context`, so the
+  // error is raised as soon as tree() is called.
+  {
+    let known = _all-anchors(tree)
+    let check(arg, names) = {
+      let names = if type(names) == str { (names,) } else { names }
+      _check-refs("tree", arg, names, known, known)
+    }
+    let pairs-of(arg) = {
+      // A single entry (a dict, or a tuple of strings) or an array of entries.
+      if type(arg) == dictionary { (arg,) } else if arg.len() > 0 and type(arg.at(0)) == str { (arg,) } else { arg }
+    }
+    for a in pairs-of(arrows) {
+      if type(a) == dictionary { check("arrows", (a.at("from"), a.at("to"))) } else { check("arrows", a.slice(0, 2)) }
+    }
+    for d in pairs-of(dominance) {
+      if type(d) == dictionary { check("dominance", (d.at("from"), d.at("to"))) } else { check("dominance", d.slice(0, 2)) }
+    }
+    for c in color-entries { check("color", c.slice(0, c.len() - 1)) }
+    for p in pairs-of(dash-branches) { check("dash-branches", p) }
+    for e in pairs-of(annotation) { check("annotation", (e.at(0),)) }
+    for e in pairs-of(append) { check("append", (e.at(0),)) }
+    for e in pairs-of(numbers) { check("numbers", (e.at(0),)) }
+    for e in (if type(index) == dictionary { (index,) } else { index }) { check("index", e.keys()) }
+    check("highlight", highlight)
+    check("delinks", delinks)
+    check("triangle", triangle)
+    for (arg, entries) in (("drop-local", ls-entries), ("spread-local", ss-entries)) {
+      check(arg, entries.map(e => e.at(0)).filter(k => type(k) == str))
+    }
+  }
 
   // Build triangle set from anchor names
   let tri-set = triangle
@@ -1827,8 +1927,9 @@
           // Build base label with optional coreference index
           let base-label = if idx != none {
             let idx-style = if _is-bracketed-subscript(idx) { "normal" } else { "italic" }
+            // No font here: `set text(font: font)` around the tree covers it,
+            // and text(font: none) is an error when `font` is left at none.
             [#text(size: sz, fill: col, display)#sub[#text(
-                font: font,
                 size: sz * 0.75,
                 style: idx-style,
                 fill: col,
@@ -2326,6 +2427,29 @@
 ) = {
   let specs = trees.pos()
   let scale-factor = scale
+
+  // Check brackets and equivalence names up front, outside `context`, so a
+  // typo raises an error as soon as garden() is called instead of drawing
+  // nothing. References carry the tree index: "NP1-1", "NP1-down-1".
+  {
+    let known = ()
+    for (idx, spec) in specs.enumerate() {
+      let input = spec.at("input")
+      let tokens = _tokenize(input)
+      _check-brackets("garden", input, tokens)
+      let (parsed, _, _) = _parse(tokens, 0, (:))
+      let sfx = str(idx + 1)
+      for a in _all-anchors(parsed) { known += (a + "-" + sfx, a + "-down-" + sfx) }
+    }
+    let eq-entries = if equivalence.len() > 0 and type(equivalence.at(0)) == str {
+      (equivalence,)
+    } else { equivalence }
+    let listed = known.filter(k => not k.contains("-down-"))
+    for eq in eq-entries {
+      let names = if type(eq) == dictionary { (eq.at("from"), eq.at("to")) } else { eq.slice(0, 2) }
+      _check-refs("garden", "equivalence", names, known, listed)
+    }
+  }
 
   let _body = context {
     let fsz = 12 * scale-factor * 1pt

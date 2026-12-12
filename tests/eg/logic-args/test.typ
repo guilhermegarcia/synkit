@@ -39,3 +39,6 @@
 #eg(indent: 1em - 2pt, num-width: 3em + 1pt)[a]
 #eg(indent: 5%)[a]
 #eg(indent: 5% + 1em)[a]
+
+// number-dy never did anything and was removed in 0.3.1
+#assert-panic(() => eg(number-dy: 1em)[a])

@@ -2,7 +2,7 @@
 categories = ["utility", "text", "visualization"]
 disciplines = ["linguistics"]
 name = "synkit"
-version = "0.3.0"
+version = "0.3.1"
 exclude = ["gallery/", "tests/", ".github/"]
 keywords = ["linguistics", "syntax", "semantics", "morphology"]
 entrypoint = "lib.typ"
